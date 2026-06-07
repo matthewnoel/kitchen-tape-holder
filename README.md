@@ -18,10 +18,12 @@ uv pip install -r requirements-dev.txt
 
 ## Usage
 
-A wall/cupboard-mounted masking-tape dispenser: the roll slides onto a hollow
-cantilever peg and spins; tape tears against a fin below the roll (no blade); a
-drop-in tube beside the roll holds a permanent marker cap-up. Mount by nailing
-or screwing the backplate to the wall through the three countersunk holes.
+A wall/cupboard-mounted masking-tape dispenser, kept deliberately light. The
+roll hangs on a small **saddle** (two arc posts that grip the core from the
+inside) instead of a full peg, so the core stays open; tape tears against a fin
+below the roll (no blade). Mount by nailing or screwing it to the wall through
+the two countersunk holes — they sit in the open core, hidden behind the roll
+once it's loaded. Light enough to print one per tape colour.
 
 With the default roll (standard 24 mm masking tape, 76 mm core, 115 mm OD):
 
@@ -29,13 +31,13 @@ With the default roll (standard 24 mm masking tape, 76 mm core, 115 mm OD):
 .venv/bin/python generate.py
 ```
 
-Tune it to a measured roll (and marker) for a tighter print — measure your
-*largest* roll's outer diameter:
+Tune it to a measured roll for a tighter print — measure your *largest* roll's
+outer diameter:
 
 ```sh
 .venv/bin/python generate.py \
   --tape-od 108 --tape-core-id 76 --tape-width 25 \
-  --marker-dia 14 --output my-tape-holder.stl
+  --output my-tape-holder.stl
 ```
 
 See all options:

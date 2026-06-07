@@ -45,39 +45,75 @@ the artifacts only show up after STL export. When you add a feature that cuts or
 fuses to a face of the parent solid, give the cutter a small overshoot (a
 `_FACE_OVERLAP_MM`-style tab) so the Boolean never resolves a coincident face.
 
-## Non-obvious geometry decisions
+## Design history (so you don't "re-discover" rejected designs)
 
-- **Modelled in print orientation, not in-use orientation.** The peg rises in
-  +Z so it prints vertically with no support. In use the part is rotated +90°
-  about X (backplate vertical on the wall, peg horizontal). So in the model
-  `-Y` is in-use "down": the tear fin lives at `-Y`, the marker opening at `+Y`.
-  Don't "fix" the part to stand up the way it hangs — that would put the
-  cantilever peg on its side and need support.
+The part has been deliberately stripped down for filament. Earlier versions are
+gone but their lessons aren't — don't reintroduce them:
 
-- **Not centered in X.** The default convention is centered in X and Y, but the
-  marker tube is an explicit geometry decision that breaks X symmetry: the
-  backplate is extended in +X to underlie and fuse the marker tube, while the
-  peg/roll stay at X=0. (It is also not centered in Y — the tear fin and marker
-  make a centered Y meaningless; the peg axis is the Y origin.)
+1. **Full-core spinning peg + solid slab backplate** (~250 cm³). A cantilever
+   peg the roll slid onto, behind a rectangular slab.
+2. **Same peg + open strut frame** (~138 cm³). The slab became a strut frame.
+3. **No peg, a partial saddle, + a central marker cradle** (~43 cm³), modelled
+   on a commercial holder.
+4. **Current: same saddle, marker dropped** (~35 cm³). This is the live design.
 
-- **Peg root is reinforced with a conical hub, not a fillet.** The peg prints
-  vertically, so the in-use cantilever load pulls in tension across a layer line
-  at the root — the weak direction. A normal root fillet can't help here: any
-  flare wider than the core radius would block the roll from sliding down. The
-  hub deliberately flares *past* the core radius and the roll seats a few mm
-  proud of the backplate, resting on (and self-centering against) the hub. This
-  is the accepted trade for a strong root; don't replace it with a fillet that
-  fits under the core, and don't shrink it to seat the roll flush.
+If you find yourself wanting a full cylindrical peg, a solid backplate, or a
+side-mounted marker tube, that ground has been covered and rejected for weight.
 
-- **Marker bore prints as a horizontal hole → teardrop roof.** With the part in
-  print orientation the marker tube axis is horizontal, so a round bore would
-  sag at the top. `_marker_holder` unions a 45° gable "peak" above the bore to
-  make it self-supporting, clamped (`peak_s`) so the peak stays inside the wall.
-  Keep `MARKER_WALL_MM` thick enough that the clamp doesn't flatten the roof for
-  large `--marker-dia`.
+The in-core **marker cradle was tried and removed**: it was a floating
+horizontal tube on a narrow pedestal (an unprintable cantilever with a curved
+overhang underside), its snap slot was narrower than the marker so the fit was
+dubious, and a pen holder is out of scope anyway — the goal is a cheap fleet of
+these, one per tape colour. Don't add a marker/pen holder back.
 
-- **Nail holes sit outside the roll's swept circle.** The backplate height is
-  `tape_od + 2*BACKPLATE_MARGIN_MM` specifically so the three countersunk holes
-  clear the spinning roll's side face (a proud head would otherwise rub it).
-  Holes form a triangle (two peg-side, one marker-side) for anti-rotation and to
-  carry the offset marker weight.
+## Non-obvious geometry decisions (current saddle design)
+
+- **Modelled in print orientation, not in-use orientation.** Everything stands
+  on the bed at `z = 0` and rises in `+Z`, so the saddle arcs print as vertical
+  walls with no support and the build-plate face *is* the wall face. In use the
+  part is rotated +90° about X. So in the model `-Y` is in-use "down": the tear
+  fin and bottom arc live at `-Y`, the open core faces up at `+Y`. Don't reorient
+  it to stand the way it hangs.
+
+- **No peg — the roll hangs on a partial saddle.** Instead of a full cylinder
+  the roll slides onto, two arc segments (`_saddle_arc` via `_sector`) grip the
+  core from the inside: a wide top arc (`SADDLE_TOP_HALF_DEG`, load-bearing,
+  the roll hangs on it) and a narrow bottom arc (`SADDLE_BOT_HALF_DEG`,
+  anti-swing). Their outer face is `SADDLE_CLEAR_MM` inside the core radius so
+  the roll drops over and spins. This is the single biggest filament lever —
+  a full peg was ~67 cm³; the two arcs are a few.
+
+- **Arcs are made by intersecting a full ring with a pie wedge** (`_sector`).
+  The ring supplies the curved faces, the wedge's two straight edges supply the
+  radial ends. Keep `half_deg < ~70` so the wedge triangle stays valid, and keep
+  `big` in `_sector` larger than any radius in play.
+
+- **The roll is trapped axially by a back flange + a front lip, both only on the
+  arcs.** The flange (`SADDLE_FLANGE_MM`, stands *proud* of the core, in the
+  `z = 0 .. z_flange_top` band behind the roll) stops the roll sliding to the
+  wall and seats it `SADDLE_BACK_CLEAR_MM` proud. The lip (`LIP_*`, with a
+  lead-in cone) at the arc front stops it walking off. The roll is rigid, so
+  trapping the top arc axially traps the whole roll.
+
+- **Centered in X, not in Y.** The part is symmetric about `x = 0`. It is not
+  centered in Y — the saddle axis is the Y origin, the open core faces +Y, the
+  tear fin hangs at -Y.
+
+- **The trunk is the hub everything fuses through.** A small central pad
+  (`z = 0 .. BACKPLATE_THK_MM`) reaching both arc roots in Y, carrying the two
+  mount holes and the tie beam to the fin. Because every feature connects
+  through it, the assembly is built with a single n-ary `fuse(*parts)` —
+  **don't** chain `+`; a chained add briefly sees a disjoint feature (e.g. the
+  fin before its beam) and silently degrades to a `ShapeList` that never
+  re-merges (see `_as_part` for the related single-solid quirk).
+
+- **Two mount holes on the centre line, hidden in the open core.** They sit
+  below the roll's Z-band so heads can't rub it, and at `r < core` so the roll's
+  open centre exposes them for a screwdriver. The load is symmetric about the
+  centre line, so a vertical pair is enough; drive them with the roll off, then
+  hang it.
+
+- **The tear fin and the saddle stand on their own footprints at `z = 0`.** No
+  backplate backs them — each is self-supporting on the bed and tied to the
+  trunk. If you add a feature, make sure it either stands on the bed or is tied
+  to the trunk, or it'll float.
